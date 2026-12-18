@@ -16,9 +16,14 @@ git clone https://github.com/liugtzero-sys/agent-native-pm-qa.git .agents/skills
 $agent-native-pm-qa 为什么周三安排了下肢训练？没有器械的用户会收到器械课吗？
 ```
 
+## 两次确认
+
+1. 先举一个项目中的例子，请你确认场景。比如“你问的是 Agent 创建训练计划后如何排课，还是用户主动修改计划时如何调整课程？”你可以直接说明操作。
+2. 确认场景后，模型会说明建议和原因，再请你选择“用 IDEA Debug 实跑”或“只查代码、配置和已有记录”。两次都会等你答复，模型不会代选。若调试受阻，由你决定补齐条件还是改用只读。
+
 ## 工作方式
 
-1. Astra 6.3 高思考模式先[熟悉项目](references/project-map.md)，追踪代码、配置和实际行为。需要复现并获授权时，通过 IDEA Debug、DBX 和 Elasticsearch [核对同一次请求](references/evidence.md)。
+1. Astra 6.3 高思考模式先[熟悉项目](references/project-map.md)，追踪代码、配置和实际行为。你选择实跑并获授权时，通过 IDEA Debug、DBX 和 Elasticsearch [核对同一次请求](references/evidence.md)。
 2. DeepSeek V4 Pro 先依据中性证据独立作答，再逐条核验原有结论。模型标识与协议取决于所用网关。缺少模型或证据时会标明待复核，重大分歧需人工纠错。
 3. 按 [SKILL.md](SKILL.md) 的规则整理成简短问答，区分已验证样本、实现机制与尚未覆盖的情况。
 
