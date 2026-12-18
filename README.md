@@ -1,0 +1,37 @@
+# agent-native-pm-qa
+
+帮助产品经理查清一项功能为什么这样表现、某句话触发了哪个 Agent，以及用户条件变化后结果是否不同。默认输出几个可直接转发的编号短问答，见[虚构排课案例](references/example.md)。
+
+## 安装与使用
+
+在目标项目根目录执行以下命令。已有同名内部版时，请先确认保留哪个版本，避免覆盖本地配置或重复加载。
+
+```bash
+git clone https://github.com/liugtzero-sys/agent-native-pm-qa.git .agents/skills/agent-native-pm-qa
+```
+
+按[安装与自检指南](references/setup.md)准备当前问题所需的工具。重新打开项目，在会话中输入技能名和问题。
+
+```text
+$agent-native-pm-qa 为什么周三安排了下肢训练？没有器械的用户会收到器械课吗？
+```
+
+## 工作方式
+
+1. Astra 6.3 高思考模式先[熟悉项目](references/project-map.md)，追踪代码、配置和实际行为。需要复现并获授权时，通过 IDEA Debug、DBX 和 Elasticsearch [核对同一次请求](references/evidence.md)。
+2. DeepSeek V4 Pro 先依据中性证据独立作答，再逐条核验原有结论。模型标识与协议取决于所用网关。缺少模型或证据时会标明待复核，重大分歧需人工纠错。
+3. 按 [SKILL.md](SKILL.md) 的规则整理成简短问答，区分已验证样本、实现机制与尚未覆盖的情况。
+
+## 配置与隐私
+
+公开版使用虚构数据和[无密钥模板](references/config.example.toml)。请在仓库外保存个人配置、测试账号和证据。使用网关前确认下游接收范围。仅在获准的测试环境[准备测试数据](references/stp.md)。安装技能不会自动开通任何服务权限。
+
+## 维护
+
+在技能根目录使用 Python 3.11 或更高版本运行离线测试。测试采用模拟结果，不会连接模型、数据库或日志平台。
+
+```bash
+python3 -B -m unittest discover -s tests -v
+```
+
+更新技能时可在干净的技能目录执行 `git pull --ff-only`。提交前检查暂存内容，排除本地配置、业务代码和真实样本。
