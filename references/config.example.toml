@@ -1,0 +1,33 @@
+# 按需合并到个人 Codex 配置。先替换下面三处绝对路径。不要覆盖同事已有配置。
+# 模型设置放在所有 [表] 之前。已有可用的同名模型配置时，保留现状。
+# 选择 custom 会影响使用该配置的其他会话，先确认公司网关允许处理的资料范围。
+model_provider = "custom"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
+
+[model_providers.custom]
+name = "Approved gateway"
+base_url = "https://gateway.example.invalid/v1"
+wire_api = "responses"
+requires_openai_auth = false
+env_key = "PM_QA_API_KEY"
+
+# DBX Desktop 中配置 MySQL 地址、端口、只读账号和连接白名单。
+# 本地原生程序的路径由 DBX 设置页给出，使用绝对路径。
+[mcp_servers.dbx]
+command = "/ABSOLUTE/PATH/TO/dbx-mcp"
+enabled_tools = [
+  "dbx_list_connections", "dbx_list_databases", "dbx_list_tables",
+  "dbx_describe_table", "dbx_search_schema", "dbx_get_schema_context", "dbx_query"
+]
+
+# 本项目沿用 @elastic/mcp-server-elasticsearch 0.3.1 的 stdio 接口。
+# command 用 command -v node 的结果。args 指向本机 npm 安装目录下的入口。
+[mcp_servers.elasticsearch]
+command = "/ABSOLUTE/PATH/TO/node"
+args = ["/ABSOLUTE/PATH/TO/es-mcp/node_modules/@elastic/mcp-server-elasticsearch/dist/index.js"]
+env_vars = ["ES_API_KEY"]
+enabled_tools = ["get_mappings", "search"]
+
+[mcp_servers.elasticsearch.env]
+ES_URL = "https://logs.example.invalid"
