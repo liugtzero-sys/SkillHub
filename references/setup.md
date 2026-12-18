@@ -11,7 +11,7 @@
 | 查动态提示词、会话和任务 | DBX Desktop、单独启用的 dbx-mcp、测试 MySQL 只读连接 | 不能证明测试库当前配置或落库结果 |
 | 查测试集群请求 | Node.js、Elasticsearch MCP、ES 只读 API Key | 可查本机日志，不能宣称集群已验证 |
 | 查公司背景、业务指标 | 飞书 CLI、公司应用和个人文档授权，按需申请 BI 看板访问 | 用代码和已有材料，标清缺口 |
-| 启动服务、造数和复现 | JDK 21、仓库 Maven Wrapper、IDEA 或等价 test 实例、浏览器、STP 测试权限 | 仅能复核历史样本或分析源码 |
+| 启动服务、造数和复现 | JDK 21、仓库 Maven Wrapper、IntelliJ IDEA 和隔离测试环境、浏览器、STP 测试权限 | 仅能复核历史样本或分析源码 |
 
 DBX 和 Elasticsearch 是两个独立的本机 MCP 服务。Codex 用 stdio 启动它们。MySQL、ES 集群和模型网关由公司提供，不需要在同事电脑上再部署。这里的配置归 Codex 使用，和 Java 服务自己的 `mcp-servers.yml`、Spring AI、Apollo 配置分别管理。不要把 MCP、网关或飞书凭据放进代码、压缩包、聊天或日志。
 
@@ -133,8 +133,8 @@ test -f "$ES_ENTRY" && printf '%s\n' "$ES_ENTRY"
 
 - **飞书**。参阅[飞书 CLI 官方说明](https://github.com/larksuite/cli)。示例采用 `@larksuite/cli@1.0.101`。安装后使用公司已批准的应用。首次在个人终端运行 `lark-cli config init`，按提示选择已有应用并配置 App ID、App Secret。已有可用配置时跳过初始化。只申请搜索与所需文档阅读权限，以下列出本项目用到的权限检查示例。完成浏览器中的个人授权，具体阅读权限按 CLI 和应用提示补齐。
 - **BI**。使用团队看板、指标字典及本人有效的只读权限。这个 Skill 未绑定独立 BI API。没有权限时不得用测试库推算生产指标。
-- **本地复现**。从公司软件中心或发行方安装 JDK 21 和 IntelliJ IDEA。配置公司 Maven 仓库及测试环境依赖，使用仓库自带的 Maven Wrapper。用 `java -version`、`sh ./mvnw -v` 核对环境。IDEA 打开根 `pom.xml`，选 JDK 21、项目的启动类 和 `test` profile。需要实际跑请求且具备授权时才启动，核对实际服务端口。不要把生产凭证复制到测试环境。
-- **STP**。使用有权限的浏览器访问 [STP 测试数据准备指南](stp.md) 指定的页面。仅在复现确实需要时造数，无独立 STP API Key 配置。未授权不修改账号或业务数据。
+- **本地复现**。从公司软件中心或发行方安装 JDK 21 和 IntelliJ IDEA。配置公司 Maven 仓库及测试环境依赖，使用仓库自带的 Maven Wrapper。用 `java -version`、`sh ./mvnw -v` 核对环境。IDEA 打开根 `pom.xml`，选 JDK 21、项目的启动类 和 `test` profile。仅在用户已选择 IDEA Debug 实跑且具备授权时才启动，核对实际服务端口。不要把生产凭证复制到测试环境。
+- **STP**。使用有权限的浏览器访问 [STP 测试数据准备指南](stp.md) 指定的页面。仅在用户选择实跑且获准造数时按需操作，无独立 STP API Key 配置。未授权不修改账号或业务数据。
 
 ```bash
 npm install -g @larksuite/cli@1.0.101
