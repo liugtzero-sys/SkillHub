@@ -1,21 +1,22 @@
 # SkillHub
 
-个人 Codex 技能集合。每个技能有独立的同名目录，包含使用说明、`SKILL.md` 和所需的参考资料与脚本。
+个人 Codex 技能集合。每个技能都有独立的同名目录，包含使用说明、`SKILL.md` 和所需的参考资料与脚本。
 
 ## 技能目录
 
-| 技能 | 分支 | 用途 |
+| 技能 | 适用场景 | 使用指南 |
 | --- | --- | --- |
-| [agent-native-pm-qa](agent-native-pm-qa/) | `main` | 解答产品功能与 Agent 意图问题，结合代码、数据库、日志和双模型复核 |
-| [agent-native-pm-qa-sub-agent](https://github.com/liugtzero-sys/SkillHub/tree/sub-agent/agent-native-pm-qa-sub-agent) | `sub-agent` | 并行核对独立证据，保留用户确认、真实调试和独立复核 |
+| [agent-native-pm-qa](agent-native-pm-qa/README.md) | 解答速境 App 功能和 Agent 意图问题，审校产品答复，按授权回填飞书 | [答疑流程图](agent-native-pm-qa/README.md#答疑流程图) · [答复示例](agent-native-pm-qa/README.md#答复示例) · [工具配置](agent-native-pm-qa/references/setup.md) |
 
-## 使用
+## 第一次使用
 
-打开表格中的技能，按该目录的 README 安装。只复制所需的技能目录到目标项目的 `.agents/skills/`，并确认 `SKILL.md` 位于技能目录第一层。两个版本可以分别安装。
+按技能的[快速开始](agent-native-pm-qa/README.md#快速开始)安装完整文件夹。重新打开目标项目，在 Codex 新会话中输入技能名和问题。
 
 ```text
-$agent-native-pm-qa 为什么周三安排了下肢训练？没有器械的用户会收到器械课吗？
+$agent-native-pm-qa 为什么周三安排了下肢训练？没有登记器械的用户会收到器械课吗？
 ```
+
+技能会先请你确认场景，再由你选择只读已有材料或在测试环境实跑。当前版本已支持串行和子代理并行取证，安装一次即可。查看[验证方式](agent-native-pm-qa/README.md#验证方式)和[双模型复核](agent-native-pm-qa/README.md#双模型复核)，了解每种方式能确认哪些事实。
 
 ## 维护
 
