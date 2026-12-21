@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent Native 产品答疑"
-  short_description: "按场景逐项核验产品行为，只将已确认的业务规则回填到指定飞书单元格"
-  default_prompt: "请用 $agent-native-pm-qa 解答产品问题，先确认场景和验证方式，逐项核验。回填时只在我指定的飞书单元格写已确认的业务结论，不写测试过程或推测。"
+  short_description: "串行核对源码、IDEA 断点和 MuMu 实测，按授权分点回填纯文字结论"
+  default_prompt: "请用 $agent-native-pm-qa 解答产品问题，确认场景后直接串行交叉验证源码、IDEA Debug 与 MuMu 速境 App。若我指定回填，先将完整结论整理成纯文字要点，图表信息并入对应条目，只写指定单元格。"

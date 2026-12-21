@@ -16,7 +16,7 @@
 $agent-native-pm-qa 为什么周三安排了下肢训练？没有登记器械的用户会收到器械课吗？
 ```
 
-技能会先请你确认场景，再由你选择只读已有材料或在测试环境实跑。当前版本已支持串行和子代理并行取证，安装一次即可。查看[验证方式](agent-native-pm-qa/README.md#验证方式)和[双模型复核](agent-native-pm-qa/README.md#双模型复核)，了解每种方式能确认哪些事实。
+确认业务场景后，技能按用例串行核对源码、IDEA Debug 和 MuMu 速境 App 实际结果。回填前把结论归纳成纯文字要点，必要的图表内容写进对应条目。查看[验证方式](agent-native-pm-qa/README.md#验证方式)和[双模型复核](agent-native-pm-qa/README.md#双模型复核)。
 
 ## 维护
 
