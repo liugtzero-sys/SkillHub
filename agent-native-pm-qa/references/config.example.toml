@@ -31,3 +31,8 @@ enabled_tools = ["get_mappings", "search"]
 
 [mcp_servers.elasticsearch.env]
 ES_URL = "https://logs.example.invalid"
+
+# 可选 STP。已有团队接入时跳过。仅当团队提供 HTTP MCP 地址时按下例配置，
+# 认证按团队说明另配。若采用本地进程，请使用团队提供的启动配置。
+# [mcp_servers.speediance_testing_platform]
+# url = "https://stp.example.invalid/mcp"
