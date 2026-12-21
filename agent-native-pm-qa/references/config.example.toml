@@ -35,3 +35,13 @@ ES_URL = "https://logs.example.invalid"
 # 可选 STP。右上角头像 → MCP 访问令牌 → 生成令牌 → Agent 快速接入配置 → Codex。
 # 按 stp-access.md 将平台生成的服务段仅合并到本机个人配置，同名表不要重复。
 # 此模板不预置地址或认证信息。不要在这里粘贴个人配置或令牌。
+
+# 可选 Apollo，只选手动注册或 apollo.md 中的命令之一。用个人配置的实际绝对路径和可信 Portal 替换占位符。
+# [mcp_servers.agent_native_apollo]
+# command = "/path/to/agent-native-pm-qa/.venv/bin/python"
+# args = ["-I", "-B", "/path/to/agent-native-pm-qa/scripts/apollo_mcp.py"]
+# enabled_tools = ["apollo_status", "apollo_targets", "apollo_published"]
+# 非 macOS 仅在受保护的环境中已注入变量时启用下一行。
+# env_vars = ["APOLLO_OPENAPI_TOKEN"]
+# [mcp_servers.agent_native_apollo.env]
+# APOLLO_PORTAL = "https://apollo.example.invalid"

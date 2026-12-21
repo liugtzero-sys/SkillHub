@@ -10,6 +10,7 @@
 |---|---|---|
 | 阅读项目、Astra 主答 | 可访问仓库的 Codex、Git、Astra 6.3 High | 只能分析已提供的材料 |
 | DeepSeek 双轮核验 | Python 3.11+、Codex CLI、已获批准的网关和两个模型的权限 | 仍可主答，标为待复核 |
+| 查 Apollo 已发布的业务开关和阈值 | [只读 MCP](apollo.md)、Python 3.11+、Portal 读取权限 | 可核对源码默认值或同次运行证据，缺少发布对照 |
 | 查动态提示词、会话和任务 | DBX Desktop、单独启用的 dbx-mcp、测试 MySQL 只读连接 | 不能证明测试库当前配置或落库结果 |
 | 查测试集群请求 | Node.js、Elasticsearch MCP、ES 只读 API Key | 可查本机日志，不能宣称集群已验证 |
 | 查公司背景、业务指标 | 飞书 CLI、公司应用和个人文档授权，按需申请 BI 看板访问 | 用代码和已有材料，标清缺口 |
