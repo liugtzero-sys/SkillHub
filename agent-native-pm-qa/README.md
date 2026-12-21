@@ -30,29 +30,26 @@ $agent-native-pm-qa 周三为什么安排下肢训练？没有登记器械的用
 
 ```mermaid
 flowchart TD
-    A([新问题]) --> B[第一轮确认场景]
-    B --> C[第二轮选择验证方式]
-    C --> D["Astra 核对规则<br/>提出可验证的初答"]
+    A["① 确认场景<br/>② 只读或实跑"] --> D["Astra 核对规则<br/>形成初答"]
     D -->|只读| E[查已有资料]
     D -->|实跑| F["IDEA Debug<br/>App 另用 MuMu"]
-    F -->|受阻| X{用户决定}
+    F -->|受阻| X[由用户选择]
     X -->|补齐条件| F
-    X -->|改为只读| E
+    X -->|转只读| E
     E --> G["串行或并行取证<br/>逐句核对并编号"]
     F -->|完成| G
-    G -->|可独立复核| H["DeepSeek 盲答<br/>再逐项对照"]
-    G -->|无法独立复核| I{核对原始证据}
+    G -->|可复核| H["DeepSeek 盲答<br/>再逐项对照"]
+    G -->|无法独立复核| I[回查原始证据]
     H --> I
-    I -->|证据和复核齐全| R["可靠<br/>注明适用范围"]
+    I -->|证据和复核齐全| R["可靠<br/>分点答复"]
     I -->|证据或复核不足| P["待复核<br/>列出补证步骤"]
     I -->|关键冲突| M["需人工纠错<br/>暂停争议结论"]
-    R --> O[聊天分点答复]
-    O -->|明确要求回填| W["只写飞书指定格<br/>重读并比对"]
+    R -->|获准回填| W["回填飞书单元格<br/>重读并比对"]
     classDef ask fill:#e8efff,stroke:#4666b0,color:#172f64
     classDef ok fill:#def5ec,stroke:#238364,color:#104635
     classDef waitstate fill:#fff2d6,stroke:#b48022,color:#653809
     classDef conflict fill:#ffe6e3,stroke:#c45148,color:#772622
-    class B,C ask
+    class A ask
     class R ok
     class X,P waitstate
     class M conflict
