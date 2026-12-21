@@ -4,6 +4,8 @@
 
 ## 先选需要的能力
 
+统一版按需使用当前会话允许的子代理能力，无需另装并行服务。检查能否创建和继续子任务、传入指定模型，以及代理是否能访问本题获准的只读工具。工具不可用时按[并行取证指南](parallel.md)转串行，不跳过验证。
+
 | 要做的事 | 安装或开通什么 | 没有时能确认什么 |
 |---|---|---|
 | 阅读项目、Astra 主答 | 可访问仓库的 Codex、Git、Astra 6.3 High | 只能分析已提供的材料 |
@@ -11,13 +13,13 @@
 | 查动态提示词、会话和任务 | DBX Desktop、单独启用的 dbx-mcp、测试 MySQL 只读连接 | 不能证明测试库当前配置或落库结果 |
 | 查测试集群请求 | Node.js、Elasticsearch MCP、ES 只读 API Key | 可查本机日志，不能宣称集群已验证 |
 | 查公司背景、业务指标 | 飞书 CLI、公司应用和个人文档授权，按需申请 BI 看板访问 | 用代码和已有材料，标清缺口 |
-| 启动服务、造数和复现 | JDK 21、仓库 Maven Wrapper、IntelliJ IDEA 和隔离测试环境、浏览器、STP 测试权限 | 仅能复核历史样本或分析源码 |
+| 启动服务、造数和复现 | JDK 21、仓库 Maven Wrapper、IntelliJ IDEA 和隔离测试环境、MuMu 安卓速境 App、获准的 STP MCP | 仅能复核历史样本或分析源码 |
 
 DBX 和 Elasticsearch 是两个独立的本机 MCP 服务。Codex 用 stdio 启动它们。MySQL、ES 集群和模型网关由公司提供，不需要在同事电脑上再部署。这里的配置归 Codex 使用，和 Java 服务自己的 `mcp-servers.yml`、Spring AI、Apollo 配置分别管理。不要把 MCP、网关或飞书凭据放进代码、压缩包、聊天或日志。
 
 ## 1. 装入 Skill 与基础工具
 
-1. 从 SkillHub 的 `main` 分支复制 `agent-native-pm-qa` 子目录，放入 [Codex 标准仓库技能目录](https://developers.openai.com/codex/skills/) `.agents/skills/`。若当前客户端已能发现本项目的 `.codex/skills/`，也可沿用该位置。选一个可被当前客户端发现的位置，避免重复安装。确认目录下直接有 `SKILL.md`。重新打开项目，在新会话里选择 `$agent-native-pm-qa`。
+1. 优先核对个人安装 `${CODEX_HOME:-$HOME/.codex}/skills/agent-native-pm-qa`。若需项目安装，才把同名技能目录放入 [Codex 标准仓库技能目录](https://developers.openai.com/codex/skills/) `.agents/skills/`。若当前客户端已能发现本项目的 `.codex/skills/`，也可沿用该位置。选一个可被当前客户端发现的位置，避免重复安装。确认目录下直接有 `SKILL.md`。重新打开项目，在新会话里选择 `$agent-native-pm-qa`。
 2. 已有 Codex 客户端时先检查终端能否执行 `codex --version`。复核脚本按 PATH 查找 CLI。若桌面端已带 CLI，优先用配套版本。缺少工具时从公司软件中心安装 Git、Python 3.11+ 和受支持的 Node.js LTS（含 npm），或在已配置 Homebrew 的 macOS 上按需执行下面的命令。仅部署纯代码答疑时可跳过不相关项。
 3. 在负责启动 Codex 的同一用户环境检查路径。Node.js 同时供 ES MCP 与飞书 CLI 安装使用。复核脚本仅依赖 Python 标准库。
 
@@ -38,11 +40,14 @@ command -v codex
 示例以项目根为当前目录。在后续命令中复用下面的变量，按实际安装位置调整。
 
 ```bash
-SKILL_DIR="$PWD/.agents/skills/agent-native-pm-qa"
+SKILL_DIR="${CODEX_HOME:-$HOME/.codex}/skills/agent-native-pm-qa"
+if [ ! -f "$SKILL_DIR/SKILL.md" ]; then SKILL_DIR="$PWD/.agents/skills/agent-native-pm-qa"; fi
 if [ ! -f "$SKILL_DIR/SKILL.md" ]; then
   SKILL_DIR="$PWD/.codex/skills/agent-native-pm-qa"
 fi
 PYTHON="$(command -v python3)"
+if ! "$PYTHON" -c 'import tomllib' 2>/dev/null && [ -x "$HOME/.local/bin/python3" ]; then PYTHON="$HOME/.local/bin/python3"; fi
+"$PYTHON" -c 'import tomllib'  # 未通过时先换用本机 Python 3.11+ 再继续
 CONFIG_HOME="${CODEX_HOME:-$HOME/.codex}"
 test -f "$SKILL_DIR/SKILL.md"
 "$PYTHON" -B "$SKILL_DIR/scripts/review.py" --help
@@ -131,10 +136,12 @@ test -f "$ES_ENTRY" && printf '%s\n' "$ES_ENTRY"
 
 ## 6. 飞书 CLI、BI 与其他可选工具
 
-- **飞书**。参阅[飞书 CLI 官方说明](https://github.com/larksuite/cli)。示例采用 `@larksuite/cli@1.0.101`。安装后使用公司已批准的应用。首次在个人终端运行 `lark-cli config init`，按提示选择已有应用并配置 App ID、App Secret。已有可用配置时跳过初始化。只申请搜索与所需文档阅读权限，以下列出本项目用到的权限检查示例。完成浏览器中的个人授权，具体阅读权限按 CLI 和应用提示补齐。
+- **飞书**。参阅[飞书 CLI 官方说明](https://github.com/larksuite/cli)。示例采用 `@larksuite/cli@1.0.101`。安装后使用公司已批准的应用。首次在个人终端运行 `lark-cli config init`，按提示选择已有应用并配置 App ID、App Secret。已有可用配置时跳过初始化。仅阅读文档时只申请搜索与所需文档阅读权限，以下是权限检查示例。完成浏览器中的个人授权，具体阅读权限按 CLI 和应用提示补齐。
 - **BI**。使用团队看板、指标字典及本人有效的只读权限。这个 Skill 未绑定独立 BI API。没有权限时不得用测试库推算生产指标。
 - **本地复现**。从公司软件中心或发行方安装 JDK 21 和 IntelliJ IDEA。配置公司 Maven 仓库及测试环境依赖，使用仓库自带的 Maven Wrapper。用 `java -version`、`sh ./mvnw -v` 核对环境。IDEA 打开根 `pom.xml`，选 JDK 21、项目的启动类 和 `test` profile。仅在用户已选择 IDEA Debug 实跑且具备授权时才启动，核对实际服务端口。不要把生产凭证复制到测试环境。
-- **STP**。使用有权限的浏览器访问 [STP 测试数据准备指南](stp.md) 指定的页面。仅在用户选择实跑且获准造数时按需操作，无独立 STP API Key 配置。未授权不修改账号或业务数据。
+- **MuMu**。见[安卓实测路线](mumu.md)。自检只核对本机可用工具、设备状态与版本，不发业务请求、不变更网络或登录状态。
+- **STP 造数 MCP**。优先复用已接入的 `speediance_testing_platform`，只做无业务数据的路由发现确认；见[专用工具与异步回读](stp.md)。账号或平台授权由团队提供，不在技能内保存或覆盖连接配置。
+- **飞书多维表格**。文档搜索权限不等于多维表格的读写权限。单独核对表、视图、字段和当前身份的授权；使用[单格写入规范](delivery.md)。授权不足不自动扩大权限，可用已有授权的记录详情。
 
 ```bash
 npm install -g @larksuite/cli@1.0.101
@@ -150,9 +157,9 @@ lark-cli docs +search --as user --query '产品定位' --page-size 1
 
 ## 7. 验收与故障排查
 
-执行 `codex mcp list` 确认需要的服务为 enabled。列表只能确认已注册。新开会话做只读验证，可把下面这段交给 Codex。
+只核实所需 MCP 在工具清单中的可用性；如用 `codex mcp list`，只在本机筛选服务名和启用状态，不回显完整配置。列表只能确认已注册。新开会话做只读验证，可把下面这段交给 Codex。
 
-> 请按 agent-native-pm-qa 的 setup.md 只做环境自检。检查命令是否可用和 MCP 工具是否可见，分别执行第 4 节的测试库只读查询、第 5 节不返回日志正文的查询，检查飞书是否有搜索权限。只报告通过、缺失、失败原因和下一步。不要显示配置全文、凭据、个人数据或日志，不启动业务服务、不造数、不向复核模型发送代码。
+> 请按 agent-native-pm-qa 的 setup.md 只做环境自检。检查命令是否可用和 MCP 工具是否可见，分别执行第 4 节的测试库只读查询、第 5 节不返回日志正文的查询，按需核对飞书文档搜索与表格权限、MuMu 设备和 STP 路由发现。只报告通过、缺失、失败原因和下一步。不要显示配置全文、凭据、个人数据或日志，不启动业务服务、不造数、不向复核模型发送代码。
 
 | 现象 | 优先检查 |
 |---|---|
@@ -162,4 +169,4 @@ lark-cli docs +search --as user --query '产品定位' --page-size 1
 | 复核脚本报待复核 | 确认 Python 3.11+、Codex CLI、网关和模型权限。保留已确认部分，说明复核缺口 |
 | 有运行记录但 ES 无命中 | 检查索引日期、UTC 转换、采集位置。按[实测取证手册](evidence.md)区分本机和集群请求 |
 
-模型执行普通问题时只检查该题需要的工具。缺少工具可先依据已有资料作答，明确未核实部分。安装软件、变更个人配置、开通权限或调用付费服务按当前授权进行，不把安装作为所有问题的前置条件。
+模型执行普通问题时只检查该题需要的工具。若指定实跑受阻，先解释并确认下一步，不自行转为只读。安装软件、变更个人配置、开通权限或调用付费服务按当前授权进行，不把安装作为所有问题的前置条件。
