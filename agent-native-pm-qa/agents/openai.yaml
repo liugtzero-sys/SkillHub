@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent Native 产品答疑"
-  short_description: "追踪功能与意图路由，结合代码、测试库和日志做双模型交叉验证"
-  default_prompt: "用 $agent-native-pm-qa 解答产品问题。先举项目例子向我确认场景，等我回复后给出建议，再让我选择是否用 IDEA Debug 实跑。等我选择后再核验，最后只给几个编号短问答。"
+  short_description: "按场景逐项核验产品行为，只将已确认的业务规则回填到指定飞书单元格"
+  default_prompt: "请用 $agent-native-pm-qa 解答产品问题，先确认场景和验证方式，逐项核验。回填时只在我指定的飞书单元格写已确认的业务结论，不写测试过程或推测。"
