@@ -1,0 +1,30 @@
+{
+  "enabled": false,
+  "project": "/替换为实际项目绝对路径/agent-native",
+  "provider": "local",
+  "folder": "/替换为实际文档目录/业务梳理",
+  "type": "md",
+  "documents": {
+    "创建计划": "创建计划.md",
+    "记录饮食": "记录饮食.md",
+    "记录运动": "记录运动.md",
+    "安全风险": {
+      "target": "安全风险.txt",
+      "type": "txt"
+    },
+    "知识问答": "知识问答.md",
+    "创建课程": "创建课程.md"
+  },
+  "routes": {
+    "plan.create": "创建计划",
+    "plan.route": "创建计划",
+    "goal.intake": "创建计划",
+    "goal.preview": "创建计划",
+    "plan.day": "创建计划",
+    "food": "记录饮食",
+    "activity": "记录运动",
+    "safety": "安全风险",
+    "research": "知识问答",
+    "course.single": "创建课程"
+  }
+}

@@ -13,3 +13,7 @@ evidence/
 packets/
 .idea/
 .vscode/
+.agent-knowledge/
+.codegraph/
+.ruff_cache/
+!references/handbook.local.example.json

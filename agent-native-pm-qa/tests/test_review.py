@@ -1,9 +1,9 @@
 """Offline checks for the review protocol. No external model calls."""
 import json
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from scripts import review
@@ -27,6 +27,17 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 2)
         self.assertEqual(set(self.calls[0][1]), {"question", "evidence"})
         self.assertEqual(self.calls[1][1], {**self.packet, "independent": self.first})
+
+    def test_question_to_claim_map_is_second_round_only(self):
+        self.packet["questions"] = {"Q1": ["C1"], "Q2a": ["C1"]}
+        review.review(self.packet, self.invoke)
+        self.assertNotIn("questions", self.calls[0][1])
+        self.assertEqual(self.calls[1][1]["questions"], self.packet["questions"])
+        self.calls.clear()
+        self.packet["questions"]["Q2a"] = ["C2"]
+        with self.assertRaises(ValueError):
+            review.review(self.packet, self.invoke)
+        self.assertFalse(self.calls)
 
     def test_incomplete_evidence(self):
         self.checks["C1"]["verdict"] = "证据不足"
