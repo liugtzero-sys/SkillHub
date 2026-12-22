@@ -6,7 +6,7 @@
 
 | 技能 | 适用场景 | 使用指南 |
 | --- | --- | --- |
-| [agent-native-pm-qa](agent-native-pm-qa/README.md) | 解答速境 App 功能和 Agent 意图问题，审校产品答复，按授权回填飞书 | [答疑流程图](agent-native-pm-qa/README.md#答疑流程图) · [答复示例](agent-native-pm-qa/README.md#答复示例) · [工具配置](agent-native-pm-qa/references/setup.md) |
+| [agent-native-pm-qa](agent-native-pm-qa/README.md) | 解答速境 App 功能和 Agent 意图问题，审校产品答复，按授权回填飞书 | [答疑流程图](agent-native-pm-qa/README.md#答疑流程图) · [拆题示例](agent-native-pm-qa/references/decomposition.md) · [答复示例](agent-native-pm-qa/README.md#答复示例) · [工具配置](agent-native-pm-qa/references/setup.md) |
 
 ## 第一次使用
 
@@ -16,7 +16,9 @@
 $agent-native-pm-qa 为什么周三安排了下肢训练？没有登记器械的用户会收到器械课吗？
 ```
 
-确认业务场景后，技能按用例串行核对源码、IDEA Debug 和 MuMu 速境 App 实际结果。回填前把结论归纳成纯文字要点，必要的图表内容写进对应条目。查看[验证方式](agent-native-pm-qa/README.md#验证方式)和[双模型复核](agent-native-pm-qa/README.md#双模型复核)。
+确认业务场景和终点后，技能会把上例拆成“周三为什么排下肢训练”和“无器械时能否收到器械课”两个可独立验证的问题。简单题保留一问，比较题保留双方的关系。
+
+多个子问可以共用一次操作的证据。技能按授权范围串行核对源码、配置和实际结果，逐项复核后再合并成产品答复。回填前把结论归纳成纯文字要点，必要的图表内容写进对应条目。查看[验证方式](agent-native-pm-qa/README.md#验证方式)和[双模型复核](agent-native-pm-qa/README.md#双模型复核)。
 
 ## 维护
 
