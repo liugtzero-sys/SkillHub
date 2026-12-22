@@ -24,7 +24,7 @@
 
 ## DBX 只读核对
 
-DBX 数据库与 Elasticsearch 日志是独立来源，不能仅凭名称断定两者属于同一环境。先用 `dbx_list_connections`、`dbx_list_databases` 确认测试范围。用 `dbx_search_schema`、`dbx_describe_table` 核对实际字段。记录请求前配置和请求后业务结果，必要时比对版本、时间、软删除和异步落库延迟。示意参数中的库、表、字段和关联键均为虚构，按项目替换。仅执行获准的有界只读查询。
+本机可见的 `dbx_dev_sil` 与 `elasticsearch_logs` 是独立来源；不可仅凭名称断定为同一环境。先用 `dbx_list_connections`、`dbx_list_databases` 确认测试范围。用 `dbx_search_schema`、`dbx_describe_table` 核对实际字段。记录请求前配置和请求后业务结果，必要时比对版本、时间、软删除和异步落库延迟。示意参数中的库、表、字段和关联键均为虚构，按项目替换。仅执行获准的有界只读查询。
 
 ```json
 {"connection_name":"demo_test","database":"demo_test","sql":"SELECT phase, result_code FROM demo_events WHERE trace_key = 'sample-a' ORDER BY event_time LIMIT 10","max_rows":10}
@@ -38,18 +38,18 @@ DBX 数据库与 Elasticsearch 日志是独立来源，不能仅凭名称断定�
 {"index":"demo-app-*","queryBody":{"size":10,"_source":["@timestamp","phase"],"sort":[{"@timestamp":"asc"}],"query":{"bool":{"filter":[{"range":{"@timestamp":{"gte":"now-15m","lt":"now"}}},{"term":{"trace_key.keyword":"sample-a"}}]}}}}
 ```
 
-按实际日索引格式（如 `demo-app-YYYY.MM.DD`）查询已确认日期的测试日志。`list_indices` 权限不足不代表没有日志。本机日志可能没有上报集群。无命中时先查采集范围、索引、时区和字段，再核对本机控制台。搜不到不能证明业务没有发生。不得将其他请求的日志拼接成同一次测试。
+本项目测试日志可直接按 `agent-native-YYYY.MM.DD` 查询已确认日期的索引；`list_indices` 权限不足不代表没有日志。本机日志可能没有上报集群。无命中时先查采集范围、索引、时区和字段，再核对本机控制台。搜不到不能证明业务没有发生。不得将其他请求的日志拼接成同一次测试。
 
 ## 双轮复核脚本
 
 按[安装指南第 3 节](setup.md)配置网关。核实网关和下游模型均获准接收本次材料。只传必要的脱敏事实。用局部编号替换真实标识，不要传原始日志、密钥、个人信息、生产数据或未经许可的源码。输入文件放在仓库外。按自检指南第 1 节设置 `SKILL_DIR` 与 `PYTHON`；确认所用解释器有 `tomllib`（Python 3.11+），勿默认系统 Python 已满足条件。
 
 ```json
-{"question":"流程结束是否保证已送达？","evidence":{"E1":"样本甲流程结束，投递成功","E2":"样本乙流程结束，投递失败"},"claims":{"C1":"流程结束保证已送达"}}
+{"question":"流程结束是否保证已送达？","evidence":{"E1":"样本甲流程结束，投递成功","E2":"样本乙流程结束，投递失败"},"claims":{"C1":"流程结束保证已送达"},"questions":{"Q1":["C1"]}}
 ```
 
 ```bash
 "$PYTHON" -B "$SKILL_DIR/scripts/review.py" --approved-host "$APPROVED_HOST" < "$PACKET_FILE"
 ```
 
-`APPROVED_HOST` 为已批准网关的小写主机名。首轮只传问题及中性证据，第二轮加入独立答案与待验主张。两轮分别启动临时 CLI 会话。脚本检验格式、编号、覆盖和调用标识，主会话仍须检查证据内容。脚本无法确认下游转发策略或替代资料授权。失败时按待复核处理。
+`APPROVED_HOST` 为已批准网关的小写主机名。首轮只传问题及中性证据，第二轮加入独立答案、待验主张与 `questions` 子问映射。复合题沿用拆题时的编号，全部主张必须有对应子问。旧的三字段输入仍可用。不得向外传本机任务号、运行指纹或地图记录。两轮分别启动临时 CLI 会话。脚本检验格式、编号、覆盖和调用标识，主会话仍须检查证据内容。脚本无法确认下游转发策略或替代资料授权。失败时按待复核处理。
