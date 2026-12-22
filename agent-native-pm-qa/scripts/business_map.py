@@ -13,10 +13,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 if __package__:
-    from . import qa_task
+    from . import business_wiki, qa_task
     from .handbook_config import load, resolve
     from .pmqa_graph import Graph, digest, read, save
 else:
+    import business_wiki
     import qa_task
     from handbook_config import load, resolve
     from pmqa_graph import Graph, digest, read, save
@@ -135,7 +136,12 @@ def rank(topics, question):
         }
         hits = [t for t in terms if not any(t != u and t in u for u in terms)]
         if hits:
-            scores[key] = (sum(min(8, len(t)) ** 2 for t in hits), -min(text.index(t) for t in hits))
+            # Keep query order; break a capped-score tie at the same offset by specificity.
+            scores[key] = (
+                sum(min(8, len(t)) ** 2 for t in hits),
+                -min(text.index(t) for t in hits),
+                max(len(t) for t in hits),
+            )
     # Scores order search only. Even one exact match cannot settle the scope.
     return sorted(scores, key=scores.get, reverse=True)
 
@@ -372,6 +378,9 @@ class Map:
             hints=[p for p in self.files if p.startswith(".biz-docs/") and Path(p).name[:2] in row["docs"]],
             **GATES,
         )
+        wiki = business_wiki.topic(self, key)
+        if wiki.get("sources"):
+            tile["wiki_sources"] = wiki["sources"]
         if not read_only and read(path) != tile:
             save(path, tile)
         history = read(self.folder / "history" / (key + ".json"), [])
@@ -398,6 +407,7 @@ class Map:
                     publish_blockers=blockers,
                     questions=item.get("questions", []),
                     decision=item.get("decision"),
+                    how=item.get("how", {}),
                 )
             )
         if read_only:
@@ -436,6 +446,7 @@ class Map:
             history_count=len(history),
             handbook=handbook,
             history=observations,
+            wiki=wiki,
             next="check_scope_against_source" if anchors else "rediscover_anchors",
         )
 
@@ -510,7 +521,7 @@ class Map:
         require(
             required
             <= set(data)
-            <= required | {"conflict", "resolves", "decision", "review", "same_rule_as"},
+            <= required | {"conflict", "resolves", "decision", "review", "same_rule_as", "how"},
             "记录字段不完整或有额外内容",
         )
         key = valid_id(data["topic"])
@@ -575,6 +586,8 @@ class Map:
             evidence=ev,
             **fields,
         )
+        if "how" in data:
+            item["how"] = business_wiki.methods(data["how"], clean)
         same = data.get("same_rule_as")
         identity = digest([item, data.get("conflict", False), data.get("resolves"), same])[:20]
         previous = next((h for h in reversed(history) if h["case"] == case), None)
@@ -637,8 +650,11 @@ class Map:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["locate", "discover", "record"])
+    parser.add_argument("action", choices=["locate", "discover", "record", "wiki"])
     parser.add_argument("--topic")
+    parser.add_argument("--audit", action="store_true", help="wiki：离线核对资料、规则和经验的完整性")
+    parser.add_argument("--source", help="wiki：按历史来源编号查看小节目录")
+    parser.add_argument("--line", type=int, help="wiki：仅读取该原始行所在的小节")
     parser.add_argument("--task", help="同题再次定位时复用首次 locate 返回的任务号")
     parser.add_argument(
         "--read-only", action="store_true", help="locate in memory; do not touch the graph or write files"
@@ -650,8 +666,13 @@ def main():
         args.task is None or args.action == "locate", "仅 locate 接受 --task；record 在 JSON 里传任务号"
     )
     require(args.runtime is None or re.fullmatch("[0-9a-f]{64}", args.runtime), "运行指纹需为 SHA256")
-    text = sys.stdin.read(32769).strip()
-    require(0 < len(text) <= 32768, "通过标准输入传入脱敏短问或 JSON")
+    require(
+        args.action == "wiki" or (args.source is None and args.line is None and not args.audit),
+        "仅 wiki 支持 --source、--line 和 --audit",
+    )
+    if args.action != "wiki":
+        text = sys.stdin.read(32769).strip()
+        require(0 < len(text) <= 32768, "通过标准输入传入脱敏短问或 JSON")
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip()).resolve()
     require(
         (root / "pom.xml").is_file() and (root / "agent-native-server").is_dir(),
@@ -666,8 +687,27 @@ def main():
         not any((folder / p).is_symlink() for p in (".gitignore", "modules", "history", "tasks")),
         "知识目录不可使用链接",
     )
+    if (
+        args.action == "locate"
+        and not args.topic
+        and not args.task
+        and re.fullmatch(r"业务\s*(?:地图|wiki)", text, re.IGNORECASE)
+    ):
+        args.action = "wiki"
+    if args.action == "wiki":
+        require(args.line is None or args.source, "带行号需指定来源")
+        require(not (args.source and args.topic), "一次只查主题或来源")
+        if args.audit:
+            require(not args.topic and args.source is None, "完整性检查不指定主题和来源")
+            result = business_wiki.audit(Map(root, folder))
+        elif args.source is not None:
+            result = business_wiki.source(folder, args.source, args.line)
+        else:
+            result = business_wiki.overview(Map(root, folder), args.topic, args.runtime)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
     if args.read_only:
-        require(args.action == "locate", "只读模式仅支持 locate")
+        require(args.action == "locate", "只读模式仅支持 locate 或 wiki")
         result = Map(root, folder).locate(
             text, args.topic, args.runtime, True, read_only=True, task=args.task
         )
@@ -699,6 +739,14 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (KeyError, ValueError, OSError, TypeError, subprocess.SubprocessError) as e:
+    except (
+        KeyError,
+        ValueError,
+        OSError,
+        TypeError,
+        AttributeError,
+        RuntimeError,
+        subprocess.SubprocessError,
+    ) as e:
         message = str(e) if type(e) is ValueError else type(e).__name__
         sys.exit("业务地图未完成：" + message + "；保留已有历史，回查源码。")
