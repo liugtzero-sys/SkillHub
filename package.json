@@ -1,0 +1,13 @@
+{
+  "name": "skillhub-mcp",
+  "version": "1.0.0",
+  "description": "轻量团队 SkillHub：通过 MCP 实时提供 GitHub 仓库中的技能（零依赖 stdio MCP 服务端）",
+  "bin": {
+    "skillhub-mcp": "./mcp-server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "private": true
+}
