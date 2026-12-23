@@ -73,7 +73,7 @@ class WikiTests(unittest.TestCase):
         save(self.folder / "sources/index.json", index)
 
     def test_long_identifier_outranks_its_prefix_at_the_same_position(self):
-        base = "example_course"
+        base = "orchestrated_course"
         version = base + "_scheme"
         topics = {
             key: {"label": key, "aliases": [alias], "symbols": []}

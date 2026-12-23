@@ -74,11 +74,15 @@ def endpoint():
 def credential(url):
     token = os.getenv("APOLLO_OPENAPI_TOKEN", "")
     if not token and sys.platform == "darwin":
+        # Use the validated origin as one argument; never inherit MCP I/O or secrets.
+        account = url.geturl().removesuffix("/") + "/" + APP
+        argv = ["/usr/bin/security", "find-generic-password", "-s", SERVICE,
+                "-a", account, "-w"]
         try:
             result = subprocess.run(
-                ["/usr/bin/security", "find-generic-password", "-s", SERVICE,
-                 "-a", f"{url.scheme}://{url.netloc}/{APP}", "-w"],
-                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=12, text=True)
+                argv, shell=False, env={"PATH": "/usr/bin:/bin"}, cwd="/",
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                timeout=12, text=True, encoding="ascii", close_fds=True)
             if result.returncode == 0:
                 token = result.stdout.strip()
         except (OSError, subprocess.TimeoutExpired, UnicodeError):
@@ -88,8 +92,21 @@ def credential(url):
     return token
 
 
-def get(path):
+TARGETS_PATH = f"apps/{APP}/envclusters"
+RELEASE_PATHS = {
+    (env, cluster): f"envs/{env}/apps/{APP}/clusters/{cluster}/namespaces/{NS}/releases/latest"
+    for env in ENVIRONMENTS for cluster in CLUSTERS
+}
+ALLOWED_PATHS = frozenset([TARGETS_PATH, *RELEASE_PATHS.values()])
+
+
+def get(path, *, origin):
+    # Defense in depth: reject any path outside the service contract before credential lookup.
+    if path not in ALLOWED_PATHS:
+        raise Problem("path_not_allowed")
     url = endpoint()
+    if url != origin:
+        raise Problem("portal_changed")
     cls = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     conn = cls(url.hostname, url.port, timeout=8)
     try:
@@ -110,8 +127,8 @@ def get(path):
         conn.close()
 
 
-def targets():
-    rows = get(f"apps/{APP}/envclusters")
+def targets(origin):
+    rows = get(TARGETS_PATH, origin=origin)
     if not isinstance(rows, list):
         raise Problem("invalid_envclusters")
     pairs = set()
@@ -142,7 +159,7 @@ def apollo_targets() -> dict[str, Any]:
     """List permitted nonproduction environment/cluster pairs for agent-native."""
     try:
         return {"application": APP, "targets": [
-            {"env": env, "cluster": cluster} for env, cluster in targets()]}
+            {"env": env, "cluster": cluster} for env, cluster in targets(endpoint())]}
     except Problem as error:
         return {"error": str(error)}
 
@@ -169,9 +186,10 @@ def apollo_published(env: str, cluster: str, keys: list[str]) -> dict[str, Any]:
     if not 1 <= len(keys) <= 12 or not set(keys) <= KEYS:
         return {"error": "keys_not_allowed"}
     try:
-        if (env, cluster) not in targets():
+        origin = endpoint()
+        if (env, cluster) not in targets(origin):
             raise Problem("target_not_found")
-        row = get(f"envs/{env}/apps/{APP}/clusters/{cluster}/namespaces/{NS}/releases/latest")
+        row = get(RELEASE_PATHS[env, cluster], origin=origin)
         if not isinstance(row, dict) or not isinstance(row.get("configurations"), dict):
             raise Problem("invalid_release")
         for field, expected in (("appId", APP), ("clusterName", cluster), ("namespaceName", NS)):

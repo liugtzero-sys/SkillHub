@@ -28,18 +28,36 @@ def read(path, default=None):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 
 
-# Private macOS bundle: no network or child commands; allow only sandbox storage for writes.
-PROFILE = """(version 1)
-(allow default)
-(deny network*)
-(deny file-read* (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/folders"))
-(deny file-write*)
-(allow file-read* file-write* (subpath (param "CACHE")))
-(allow file-read* (subpath (param "LIB")) (literal (param "NODE")))
-(allow file-read-metadata)
-(allow file-write* (subpath "/dev"))
-(deny process-exec)
-(allow process-exec (literal (param "NODE")))"""
+PROFILE_PATH = Path(__file__).resolve().with_name("codegraph-sandbox.json")
+
+
+# JSON can select a subset of these grants, never supply paths or raw sandbox syntax.
+_GRANTS = {
+    "CACHE": ('(subpath (param "CACHE"))', {"file-read*", "file-write*"}),
+    "LIB": ('(subpath (param "LIB"))', {"file-read*"}),
+    "NODE": ('(literal (param "NODE"))', {"file-read*", "process-exec"}),
+    "NULL": ('(literal "/dev/null")', {"file-write*"}),
+}
+
+
+def sandbox_profile():
+    if PROFILE_PATH.is_symlink() or not PROFILE_PATH.is_file():
+        return None
+    grants = read(PROFILE_PATH)
+    if not isinstance(grants, dict) or grants.keys() != _GRANTS.keys():
+        return None
+    rules = [
+        "(version 1)", "(allow default)", "(deny network*)", "(deny process-exec)",
+        '(deny file-read* (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/folders"))',
+        "(deny file-write*)", "(allow file-read-metadata)",
+    ]
+    for resource, (scope, allowed) in _GRANTS.items():
+        ops = grants[resource]
+        if not isinstance(ops, list) or not ops or not all(isinstance(op, str) and op in allowed for op in ops):
+            return None
+        for op in sorted(set(ops)):
+            rules.append(f"(allow {op} {scope})")
+    return "\n".join(rules)
 
 
 class Graph:
@@ -58,6 +76,10 @@ class Graph:
             js = lib / "dist/bin/codegraph.js"
             node = shutil.which("node")
             if js.is_file() and node and Path("/usr/bin/sandbox-exec").exists():
+                # Bind the exact policy to this invocation and to the cache signature.
+                policy = sandbox_profile()
+                if not policy:
+                    return
                 node = str(Path(node).resolve())
                 self.command = [
                     "/usr/bin/sandbox-exec",
@@ -68,7 +90,7 @@ class Graph:
                     "-D",
                     "CACHE=" + str(self.cache),
                     "-p",
-                    PROFILE,
+                    policy,
                     node,
                     "--liftoff-only",
                     "--disable-warning=ExperimentalWarning",
@@ -84,8 +106,12 @@ class Graph:
             "NO_COLOR": "1",
             "CODEGRAPH_TELEMETRY": "0",
         }
+        if not self.command:
+            raise ValueError("CodeGraph 不可用，改用源码定位")
         result = subprocess.run(
             [*self.command, *args],
+            shell=False,
+            stdin=subprocess.DEVNULL,
             cwd=self.source,
             env=env,
             text=True,

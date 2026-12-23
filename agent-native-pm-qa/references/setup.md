@@ -55,6 +55,24 @@ test -f "$SKILL_DIR/SKILL.md"
 "$PYTHON" -B "$SKILL_DIR/scripts/review.py" --help
 ```
 
+### 脚本因 Python 版本过旧无法运行：先升级工具版本，不回避
+
+地图定位、沉淀、复核与短答检查脚本均要求 Python 3.11+。运行时报 `No module named 'tomllib'`、`datetime.UTC` 不存在等版本错误时，升级本机 Python 后重跑原命令，不要跳过脚本，也不要改用口述代替 `record` 或复核。
+
+```bash
+# 1. 已有 Homebrew 的 macOS：
+brew install python            # 或 brew install python@3.12
+# 2. 没有 Homebrew 时，可用 uv 安装独立 Python：
+#    从 https://github.com/astral-sh/uv/releases 下载 aarch64-apple-darwin 压缩包，
+#    解压后把 uv 放入 ~/.local/bin，然后执行：
+~/.local/bin/uv python install 3.12
+# 3. 用新解释器重建 skill 虚拟环境（已有旧 venv 直接重建，venv 是可重建产物）：
+~/.local/bin/uv venv --python 3.12 "$SKILL_DIR/.venv"
+"$SKILL_DIR/.venv/bin/python" -c 'import tomllib, datetime; print(datetime.UTC)'
+```
+
+验证通过后，用同一解释器重跑刚才被阻塞的命令（`locate`、`record`、`review.py`、`check_conclusion.py`），并在交付中如实说明工具升级与补跑结果。系统自带旧版 Python（如 macOS 的 3.9）不能运行这些脚本，不能作为跳过步骤的理由。
+
 ## 2. 合并配置与保管凭据
 
 打开 [config.example.toml](config.example.toml)，按需合并到 `$CONFIG_HOME/config.toml`，默认是 `~/.codex/config.toml`。先备份已有文件。可用编辑器对照修改。保留其他模型、MCP 和已有可用认证。顶层键必须在首个 `[表]` 前，同名表只能定义一次。替换模板中三处 `/ABSOLUTE/PATH/TO/...`，TOML 内不要依赖 `~` 或 `$HOME` 自动展开。不要直接复制他人的完整配置。参数含义参见 [Codex MCP 配置说明](https://developers.openai.com/codex/mcp/)。
@@ -171,6 +189,7 @@ lark-cli docs +search --as user --query '产品定位' --page-size 1
 | 401、403 | 按报错系统分别核对凭据是否注入、有效期、模型或索引授权、网络来源限制。无需把密钥粘贴给 AI |
 | 网络超时、证书错误 | 公司网络、VPN、DNS、TLS 信任链、数据库隧道 |
 | 复核脚本报待复核 | 确认 Python 3.11+、Codex CLI、网关和模型权限。保留已确认部分，说明复核缺口 |
+| 脚本报 Python 版本错误或缺少 tomllib | 按第 1 节升级本机 Python 3.11+ 并重建 venv 后重跑；不跳过脚本，不以口述代替沉淀或复核 |
 | 有运行记录但 ES 无命中 | 检查索引日期、UTC 转换、采集位置。按[实测取证手册](evidence.md)区分本机和集群请求 |
 
 模型执行普通问题时只检查该题需要的工具。若实跑受阻，说明具体缺口，不把已有材料当作本次实测。安装软件、变更个人配置、开通权限或调用付费服务按当前授权进行，不把安装作为所有问题的前置条件。

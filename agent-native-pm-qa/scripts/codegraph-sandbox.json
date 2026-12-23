@@ -1,0 +1,6 @@
+{
+  "CACHE": ["file-read*", "file-write*"],
+  "LIB": ["file-read*"],
+  "NODE": ["file-read*", "process-exec"],
+  "NULL": ["file-write*"]
+}

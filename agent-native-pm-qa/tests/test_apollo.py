@@ -18,11 +18,12 @@ RELEASE = {"appId": "agent-native", "namespaceName": "application",
            "configurations": {KEY: "false", "private": "never-return"}}
 
 
+@patch.dict(os.environ, {"APOLLO_PORTAL": "https://portal.example.invalid"}, clear=True)
 class ApolloTest(unittest.TestCase):
     def test_targets(self):
         with patch.object(ap, "get", return_value=ENV) as get:
-            self.assertEqual(ap.targets(), [("DEV", "local"), ("DEV", "test")])
-            get.assert_called_once_with("apps/agent-native/envclusters")
+            self.assertEqual(ap.targets(ap.endpoint()), [("DEV", "local"), ("DEV", "test")])
+            get.assert_called_once_with("apps/agent-native/envclusters", origin=ap.endpoint())
 
     def test_input_rejected_before_network(self):
         with patch.object(ap, "get") as get:
@@ -39,7 +40,7 @@ class ApolloTest(unittest.TestCase):
         row = {**RELEASE, "configurations": {**RELEASE["configurations"], hidden: "never-return"}}
         with patch.object(ap, "get", side_effect=[ENV, row]) as get:
             data = ap.apollo_published("DEV", "local", [KEY, absent, hidden])
-            get.assert_called_with("envs/DEV/apps/agent-native/clusters/local/namespaces/application/releases/latest")
+            get.assert_called_with("envs/DEV/apps/agent-native/clusters/local/namespaces/application/releases/latest", origin=ap.endpoint())
             self.assertNotIn("never-return", str(data))
             self.assertEqual(data["values"][KEY]["value"], "false")
             self.assertEqual(data["values"][absent]["status"], "not_in_release")

@@ -117,7 +117,7 @@ flowchart TD
 | --- | --- |
 | 查库、查日志或调试 | [DBX 与 Elasticsearch 只读查询、IDEA Debug](references/evidence.md) · [安装与自检](references/setup.md) |
 | 查看 App 实际表现 | [MuMu 安卓速境 App](references/mumu.md)。涉及实体设备或蓝牙联动时，模拟器无法单独证明结果。 |
-| 准备缺少的测试条件 | 优先用已有隔离样本。另获授权后才用 [STP 造数平台](references/stp.md)，并回读确认数据已生效。 |
+| 准备缺少的测试条件 | 优先复用合适的隔离样本。多账号、换号或新用户场景可约定由 [STP 造数平台](references/stp.md) 自动补齐测试账号，MuMu 切换后核对身份。其他数据变更另核授权。 |
 | 运行独立复核脚本 | Python 3.11+、Codex CLI、获准的模型网关和下游模型。按[配置示例](references/config.example.toml)合并配置，仅分享获准的脱敏材料。 |
 
 ### 只检查安装
